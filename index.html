@@ -153,7 +153,8 @@ x.fillStyle="#a3aad0";x.font="18px sans-serif";x.fillText("Prof. Jasbir Singh, H
 const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="my-frequency-quest-result.png";a.click()}
 let ST=null;try{ST=JSON.parse(localStorage.getItem("fq_st")||"null")}catch(e){}
 function report(level,score,max){rec(level,score,max);if(!ST||!(window.CFG&&CFG.endpoint))return;
-try{fetch(CFG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({ts:new Date().toISOString(),name:ST.name,roll:ST.roll,cls:ST.cls,level,score,max,xp,best})})}catch(e){}}
+try{const q=new URLSearchParams({action:"add",ts:new Date().toISOString(),name:ST.name,roll:ST.roll,cls:ST.cls||"",level,score,max,xp,best});
+new Image().src=CFG.endpoint+"?"+q.toString()}catch(e){}}
 function start(){ldr();$("#ov").style.display="none";$(".sub").textContent="Player: "+ST.name+" ("+ST.roll+")";hud();go(0)}
 function login(){const n=$("#nm").value.trim(),r=$("#rl").value.trim();if(!n||!r){$("#err").textContent="Please enter name and roll number.";return}
 ST={name:n,roll:r,cls:$("#cl").value.trim()};try{localStorage.setItem("fq_st",JSON.stringify(ST))}catch(e){}start()}
