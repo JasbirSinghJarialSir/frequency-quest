@@ -18,10 +18,11 @@ button{cursor:pointer;background:var(--ac);color:#fff;border-color:var(--ac)}
 <script>
 const LV=["L1 Tally Sorter","L2 Quick Quiz","L3 Histogram","L4 Polygon"];let rows=[],S=[];
 async function load(){const m=document.getElementById("msg");if(!CFG.endpoint){m.textContent="Set endpoint in config.js first.";return}
-m.textContent="Loading…";try{const r=await fetch(CFG.endpoint+"?key="+encodeURIComponent(k.value)),d=await r.json();
+m.textContent="Loading…";try{const r=await fetch(CFG.endpoint+"?key="+encodeURIComponent(k.value)),t=await r.text();let d;
+try{d=JSON.parse(t)}catch(_){m.textContent="Endpoint returned a web page, not data. Set access to Anyone and redeploy, or check the URL. Starts with: "+t.slice(0,50).replace(/[<>]/g,"");return}
 if(d.error){m.textContent="Wrong key.";return}rows=d.rows;m.textContent=rows.length+" attempts loaded.";
 const cs=[...new Set(rows.map(r=>r.cls).filter(Boolean))];cf.innerHTML='<option value="">All classes</option>'+cs.map(c=>`<option>${c}</option>`).join("");
-sum.style.display="block";draw()}catch(e){m.textContent="Could not load. Check endpoint/deployment."}}
+sum.style.display="block";draw()}catch(e){m.textContent="Error: "+e.message}}
 function draw(){const f=rows.filter(r=>!cf.value||r.cls==cf.value),g={};
 f.forEach(r=>{const id=r.roll+"|"+r.name,s=g[id]||(g[id]={name:r.name,roll:r.roll,cls:r.cls,n:0,xp:0,last:"",b:{}});
 s.n++;s.xp=Math.max(s.xp,+r.xp||0);if(r.ts>s.last)s.last=r.ts;const p=Math.round(100*r.score/r.max);s.b[r.level]=Math.max(s.b[r.level]??-1,p)});
