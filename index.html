@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frequency Quest – Statistics Practice Game</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7fb;--card:#fff;--tx:#1b2240;--mu:#5d6585;--ac:#3b4fd8;--ok:#1f9d55;--bad:#d9433b;--bar:#bcc7ff;--bd:#d8dcee;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12152a;--card:#1c2040;--tx:#eef0ff;--mu:#a3aad0;--ac:#8c9bff;--ok:#4cd68a;--bad:#ff7b72;--bar:#3a4488;--bd:#343a6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12152a;--card:#1c2040;--tx:#eef0ff;--mu:#a3aad0;--ac:#8c9bff;--ok:#4cd68a;--bad:#ff7b72;--bar:#3a4488;--bd:#343a6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:14px}
+h1{font-size:1.4rem;margin:4px 0}
+.sub{color:var(--mu);font-size:.9rem;margin:0 0 10px}
+.hud{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pill{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:5px 12px;font-size:.88rem}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 14px}
+button:hover{border-color:var(--ac)}
+button.on,button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+@media (prefers-color-scheme:dark){button.on,button.pri{color:#0d1030}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.big{font-size:2.6rem;font-weight:700;text-align:center;margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.row button{min-width:84px}
+#fb{min-height:1.5em;font-weight:600;margin:6px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{border:1px solid var(--bd);padding:5px 8px;text-align:center}
+.mu{color:var(--mu);font-size:.88rem}
+#ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
+#ov .card{max-width:380px;width:100%}input{width:100%;font:inherit;padding:9px;margin:5px 0;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+</style></head><body><div id="ov"><div class="card"><h1>📊 Frequency Quest</h1><p class="mu">Enter your details. Your scores are shared with your teacher.</p>
+<input id="nm" placeholder="Full name"><input id="rl" placeholder="Roll number"><input id="cl" placeholder="Class / Section (e.g. BCA 5th Sem)">
+<div id="err" class="bad"></div><div class="row"><button class="pri" onclick="login()">Start playing</button></div></div></div>
+<main>
+<h1>📊 Frequency Quest</h1>
+<p class="sub">Practice game: Frequency Distribution · Histogram · Frequency Polygon</p>
+<div class="hud"><span class="pill" id="rk"></span><span class="pill" id="xp"></span><span class="pill" id="st"></span></div>
+<div class="tabs" id="tabs"></div>
+<div id="stage"></div>
+<p class="mu">Rule used in this game: exclusive method – lower limit is included, upper limit is excluded (e.g. 10 belongs to 10–15).</p>
+</main>
+<script src="config.js"></script>
+<script>
+const $=s=>document.querySelector(s),R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,pick=a=>a[R(0,a.length-1)];
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+let xp=0,streak=0,best=0,lvl=0;
+function hud(){const r=xp<60?"🥉 Rookie":xp<160?"🥈 Analyst":xp<320?"🥇 Statistician":"🏆 Data Wizard";
+$("#rk").textContent=r;$("#xp").textContent="⭐ XP: "+xp;$("#st").textContent="🔥 Streak: "+streak+" (best "+best+")"}
+function award(ok,p){if(ok){streak++;best=Math.max(best,streak);xp+=p+Math.min(streak,5)*2}else streak=0;hud()}
+function fb(t,ok){$("#fb").className=ok?"ok":"bad";$("#fb").textContent=t}
+const names=["1. Tally Sorter","2. Quick Quiz","3. Histogram Builder","4. Polygon Plotter"],starts=[L1,L2,L3,L4];
+$("#tabs").innerHTML=names.map((n,i)=>`<button id="t${i}" onclick="go(${i})">${n}</button>`).join("");
+function go(i){lvl=i;names.forEach((_,k)=>$("#t"+k).className=k==i?"on":"");starts[i]()}
+
+/* ---------- Level 1 ---------- */
+let a1;
+function L1(){const v=[];for(let i=0;i<12;i++)v.push(Math.random()<.3?pick([10,20,30]):R(0,39));
+a1={v,i:0,c:[0,0,0,0],m:0};r1()}
+function r1(){const s=$("#stage");
+if(a1.i<12){const x=a1.v[a1.i];
+s.innerHTML=`<div class="card"><b>Mission:</b> Sort each mark into its class interval (width 10).<div class="mu">Item ${a1.i+1} of 12</div><div class="big">${x}</div><div class="row">${[0,1,2,3].map(k=>`<button onclick="p1(${k})">${k*10} – ${k*10+10}</button>`).join("")}</div><div id="fb"></div><div class="mu">Tally so far: ${a1.c.join(" | ")}</div></div>`}
+else{const f=a1.c,mx=Math.max(...f),mi=f.indexOf(mx);
+s.innerHTML=`<div class="card"><b>Level complete!</b> Mistakes: ${a1.m}. Here is your frequency table:<div class="wrap"><table><tr><th>Class</th><th>Tally</th><th>Mid-value</th><th>f</th></tr>${f.map((n,k)=>`<tr><td>${k*10} – ${k*10+10}</td><td>${"|".repeat(n)}</td><td>${k*10+5}</td><td>${n}</td></tr>`).join("")}<tr><td><b>Total</b></td><td>–</td><td>–</td><td><b>${f.reduce((a,b)=>a+b)}</b></td></tr></table></div><p>Modal class: <b>${mi*10} – ${mi*10+10}</b> (f = ${mx})</p><div class="row"><button class="pri" onclick="L1()">Play again</button><button onclick="go(1)">Next level →</button></div></div>`;
+if(a1.m==0){xp+=25;hud()}report("L1 Tally Sorter",12-a1.m,12);}}
+function p1(k){const x=a1.v[a1.i],t=Math.floor(x/10),ok=k==t;award(ok,10);
+if(!ok){a1.m++;fb(`Not quite: ${x} belongs to ${t*10}–${t*10+10}. Lower limit included, upper excluded.`,false)}
+else fb("Correct!",true);a1.c[t]++;a1.i++;setTimeout(r1,ok?350:1500)}
+
+/* ---------- Level 2 ---------- */
+let q2;
+const concept=[["Gaps between bars in a histogram are:",["None (bars touch)","Always 1 unit","Equal to class width","Random"],0],
+["A frequency polygon is drawn by joining the:",["Mid-points of class tops","Upper limits","Lower limits","Tally marks"],0],
+["In a histogram, the tallest bar shows the:",["Modal class","Median","Range","Total N"],0],
+["To close a frequency polygon, we add two extra classes with frequency:",["0","1","N","The mode"],0],
+["Mid-value of a class is:",["(Lower + Upper) / 2","Upper − Lower","Lower × Upper","Upper + 1"],0]];
+function mkq(){const t=R(0,4),w=pick([5,10,20]),lo=w*R(0,4),hi=lo+w;
+if(t==0)return{q:`Mid-value of class ${lo} – ${hi}?`,o:[lo+w/2],ans:lo+w/2,d:[lo+w/2+w/2,lo+w/2-w/2,hi,lo+w/4]};
+if(t==1)return{q:`Class width of the interval ${lo} – ${hi}?`,o:[w],ans:w,d:[w*2,w/2,hi,w+5]};
+if(t==2){const v=R(lo+1,hi-1),b=pick([lo+w,lo]);const x=pick([lo,hi]);return{q:`Which class does ${x} belong to? (classes of width ${w}, exclusive method)`,ans:x==lo?`${lo} – ${hi}`:`${hi} – ${hi+w}`,d:[x==lo?`${lo-w} – ${lo}`:`${lo} – ${hi}`,x==lo?`${hi} – ${hi+w}`:`${hi+w} – ${hi+2*w}`,`${lo+w/2} – ${hi+w/2}`]}}
+if(t==3){const f=[R(1,5),R(1,5),R(1,5)];f[R(0,2)]=9;const k=f.indexOf(9);const c=i=>`${i*10} – ${i*10+10}`;return{q:`Frequencies for classes 0–10, 10–20, 20–30 are ${f.join(", ")}. Which is the modal class?`,ans:c(k),d:[0,1,2].filter(i=>i!=k).map(c).concat(["No modal class"])}}
+const c=pick(concept);return{q:c[0],ans:c[1][0],d:c[1].slice(1)}}
+function L2(){q2={i:0,s:0};r2()}
+function r2(){if(q2.i>=8){report("L2 Quick Quiz",q2.s,8);$("#stage").innerHTML=`<div class="card"><b>Quiz complete!</b> Score: ${q2.s}/8<div class="row"><button class="pri" onclick="L2()">Play again</button><button onclick="go(2)">Next level →</button></div></div>`;return}
+const q=mkq();q.opts=shuf([q.ans,...[...new Set(q.d.map(String))].filter(x=>x!=String(q.ans)).slice(0,3)]);q2.q=q;
+$("#stage").innerHTML=`<div class="card"><div class="mu">Question ${q2.i+1} of 8</div><p style="font-size:1.1rem"><b>${q.q}</b></p><div class="row">${q.opts.map((o,k)=>`<button onclick="p2(${k})">${o}</button>`).join("")}</div><div id="fb"></div></div>`}
+function p2(k){const q=q2.q,ok=String(q.opts[k])==String(q.ans);award(ok,10);if(ok)q2.s++;
+fb(ok?"Correct! 🎉":"Answer: "+q.ans,ok);q2.i++;setTimeout(r2,ok?500:1500)}
+
+/* ---------- chart helper ---------- */
+const W=640,H=330,L=44,RM=14,T=14,B=44,YM=9;
+function gen(){const w=pick([5,10]),n=5,f=Array.from({length:n},()=>R(1,6));f[R(1,3)]=8;return{w,n,f}}
+function chart(d,o){const xm=-d.w,xM=(d.n+1)*d.w,px=x=>L+(x-xm)/(xM-xm)*(W-L-RM),py=y=>H-B-y/YM*(H-B-T);
+let s=`<svg viewBox="0 0 ${W} ${H}" id="ch">`;
+for(let y=0;y<=YM;y++)s+=`<line x1="${L}" x2="${W-RM}" y1="${py(y)}" y2="${py(y)}" stroke="var(--bd)" stroke-width=".6"/><text x="${L-6}" y="${py(y)+4}" font-size="11" text-anchor="end" fill="var(--mu)">${y}</text>`;
+o.bars.forEach((h,i)=>{if(h==null)return;const c=o.col&&o.col[i]||"var(--bar)";s+=`<rect x="${px(i*d.w)}" y="${py(h)}" width="${px(d.w)-px(0)}" height="${py(0)-py(h)}" fill="${c}" fill-opacity=".75" stroke="var(--ac)"/>`});
+if(o.mid)for(let j=-1;j<=d.n;j++)s+=`<text x="${px(j*d.w+d.w/2)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="var(--mu)">${j*d.w+d.w/2}</text>`;
+else for(let k=0;k<=d.n;k++)s+=`<text x="${px(k*d.w)}" y="${H-B+16}" font-size="11" text-anchor="middle" fill="var(--mu)">${k*d.w}</text>`;
+s+=`<line x1="${L}" x2="${W-RM}" y1="${py(0)}" y2="${py(0)}" stroke="var(--tx)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${py(0)}" stroke="var(--tx)"/><text x="${W/2}" y="${H-6}" font-size="12" text-anchor="middle" fill="var(--tx)">${o.mid?"Mid-values (marks)":"Class boundaries (marks)"}</text><text x="12" y="${H/2}" font-size="12" fill="var(--tx)" transform="rotate(-90 12 ${H/2})" text-anchor="middle">Frequency</text>`;
+if(o.pts){const P=o.pts.map((y,j)=>y==null?null:[px((j-1)*d.w+d.w/2),py(y)]).filter(Boolean);
+if(P.length>1)s+=`<polyline points="${P.map(p=>p.join(",")).join(" ")}" fill="none" stroke="var(--bad)" stroke-width="2.5"/>`;
+P.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="var(--bad)"/>`)}
+s+="</svg>";$("#cv").innerHTML=s;
+$("#ch").onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),xs=(e.clientX-r.left)*W/r.width,ys=(e.clientY-r.top)*H/r.height;
+const dx=xm+(xs-L)/(W-L-RM)*(xM-xm),y=Math.max(0,Math.min(YM,Math.round((H-B-ys)/(H-B-T)*YM)));o.click(dx,y)}}
+function tbl(d){return`<div class="wrap"><table><tr><th>Class</th>${d.f.map((_,i)=>`<td>${i*d.w}–${i*d.w+d.w}</td>`).join("")}</tr><tr><th>f</th>${d.f.map(x=>`<td>${x}</td>`).join("")}</tr></table></div>`}
+
+/* ---------- Level 3 ---------- */
+let d3,h3;
+function L3(){d3=gen();h3=Array(5).fill(0);$("#stage").innerHTML=`<div class="card"><b>Mission:</b> Build the histogram. Tap inside a column at the height you want for that bar.${tbl(d3)}<div id="cv"></div><div id="fb"></div><div class="row"><button class="pri" onclick="c3()">Check</button><button onclick="L3()">New puzzle</button><button onclick="go(3)">Next level →</button></div></div>`;d3c()}
+function d3c(col){chart(d3,{bars:h3,col,click:(dx,y)=>{const i=Math.floor(dx/d3.w);if(i>=0&&i<5){h3[i]=y;d3c()}}})}
+function c3(){const col=h3.map((h,i)=>h==d3.f[i]?"var(--ok)":"var(--bad)"),n=h3.filter((h,i)=>h==d3.f[i]).length;d3c(col);
+award(n==5,40);report("L3 Histogram",n,5);if(n==5){fb("Perfect histogram! Bars touch, heights match f. 🏆",true)}else fb(`${n}/5 bars correct. Red bars need fixing – re-tap and check again.`,false)}
+
+/* ---------- Level 4 ---------- */
+let d4,p4;
+function L4(){d4=gen();p4=Array(7).fill(null);$("#stage").innerHTML=`<div class="card"><b>Mission:</b> Plot the frequency polygon. Tap on the grid above each mid-value. Don't forget the two closing points at frequency 0!${tbl(d4)}<div id="cv"></div><div id="fb"></div><div class="row"><button class="pri" onclick="c4()">Check</button><button onclick="p4=Array(7).fill(null);d4c()">Reset</button><button onclick="L4()">New puzzle</button></div></div>`;d4c()}
+function d4c(){chart(d4,{bars:d4.f,mid:true,pts:p4,click:(dx,y)=>{const j=Math.round((dx-d4.w/2)/d4.w);if(j>=-1&&j<=d4.n){p4[j+1]=y;d4c()}}})}
+function c4(){const exp=[0,...d4.f,0];let ok=0,miss=0;exp.forEach((e,j)=>{if(p4[j]==null)miss++;else if(p4[j]==e)ok++});
+const all=ok==7;report("L4 Polygon",ok,7);award(all,50);
+if(all)fb("Excellent! Polygon closed on the x-axis at both ends. 🏆",true);
+else fb(`${ok}/7 points correct${miss?`, ${miss} missing`:""}. Hint: each point is (mid-value, frequency); the first and last mid-values (${-d4.w/2} and ${d4.n*d4.w+d4.w/2}) have f = 0.`,false)}
+
+let ST=null;try{ST=JSON.parse(localStorage.getItem("fq_st")||"null")}catch(e){}
+function report(level,score,max){if(!ST||!(window.CFG&&CFG.endpoint))return;
+try{fetch(CFG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({ts:new Date().toISOString(),name:ST.name,roll:ST.roll,cls:ST.cls,level,score,max,xp,best})})}catch(e){}}
+function start(){$("#ov").style.display="none";$(".sub").textContent="Player: "+ST.name+" ("+ST.roll+")";hud();go(0)}
+function login(){const n=$("#nm").value.trim(),r=$("#rl").value.trim();if(!n||!r){$("#err").textContent="Please enter name and roll number.";return}
+ST={name:n,roll:r,cls:$("#cl").value.trim()};try{localStorage.setItem("fq_st",JSON.stringify(ST))}catch(e){}start()}
+if(ST)start();
+</script></body></html>

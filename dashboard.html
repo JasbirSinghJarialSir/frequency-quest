@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Dashboard – Frequency Quest</title>
+<style>:root{--bg:#f6f7fb;--card:#fff;--tx:#1b2240;--mu:#5d6585;--ac:#3b4fd8;--bad:#d9433b;--ok:#1f9d55;--bd:#d8dcee;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#12152a;--card:#1c2040;--tx:#eef0ff;--mu:#a3aad0;--ac:#8c9bff;--bad:#ff7b72;--ok:#4cd68a;--bd:#343a6b}}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;padding:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px;max-width:1000px;margin-inline:auto}
+input,select,button{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+button{cursor:pointer;background:var(--ac);color:#fff;border-color:var(--ac)}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border:1px solid var(--bd);padding:6px 8px;text-align:center}th{cursor:pointer}
+.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok)}.mu{color:var(--mu)}</style>
+<script src="config.js"></script></head><body>
+<div class="card"><h2>👩‍🏫 Teacher Dashboard</h2>
+<input id="k" type="password" placeholder="Teacher key"> <button onclick="load()">Load results</button>
+<select id="cf" onchange="draw()"><option value="">All classes</option></select> <button onclick="csv()">Download CSV</button>
+<div id="msg" class="mu"></div></div>
+<div class="card" id="sum" style="display:none"><div id="stats"></div><div class="w"><table id="tb"></table></div>
+<p class="mu">Best score per level shown as %. "Needs help" = average of best scores below 50% or a level not attempted.</p></div>
+<script>
+const LV=["L1 Tally Sorter","L2 Quick Quiz","L3 Histogram","L4 Polygon"];let rows=[],S=[];
+async function load(){const m=document.getElementById("msg");if(!CFG.endpoint){m.textContent="Set endpoint in config.js first.";return}
+m.textContent="Loading…";try{const r=await fetch(CFG.endpoint+"?key="+encodeURIComponent(k.value)),d=await r.json();
+if(d.error){m.textContent="Wrong key.";return}rows=d.rows;m.textContent=rows.length+" attempts loaded.";
+const cs=[...new Set(rows.map(r=>r.cls).filter(Boolean))];cf.innerHTML='<option value="">All classes</option>'+cs.map(c=>`<option>${c}</option>`).join("");
+sum.style.display="block";draw()}catch(e){m.textContent="Could not load. Check endpoint/deployment."}}
+function draw(){const f=rows.filter(r=>!cf.value||r.cls==cf.value),g={};
+f.forEach(r=>{const id=r.roll+"|"+r.name,s=g[id]||(g[id]={name:r.name,roll:r.roll,cls:r.cls,n:0,xp:0,last:"",b:{}});
+s.n++;s.xp=Math.max(s.xp,+r.xp||0);if(r.ts>s.last)s.last=r.ts;const p=Math.round(100*r.score/r.max);s.b[r.level]=Math.max(s.b[r.level]??-1,p)});
+S=Object.values(g).map(s=>{const v=LV.map(l=>s.b[l]),done=v.filter(x=>x!=null),avg=done.length?Math.round(done.reduce((a,b)=>a+b,0)/LV.length):0;
+return{...s,v,avg,help:avg<50||done.length<LV.length}}).sort((a,b)=>a.avg-b.avg);
+stats.innerHTML=`<b>${S.length}</b> students · <b>${f.length}</b> attempts · class average <b>${S.length?Math.round(S.reduce((a,s)=>a+s.avg,0)/S.length):0}%</b> · needing help: <b class="bad">${S.filter(s=>s.help).length}</b>`;
+tb.innerHTML=`<tr><th>Name</th><th>Roll</th><th>Class</th>${LV.map(l=>`<th>${l}</th>`).join("")}<th>Avg %</th><th>Attempts</th><th>XP</th><th>Last active</th><th>Status</th></tr>`+
+S.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.roll)}</td><td>${esc(s.cls)}</td>${s.v.map(x=>`<td>${x==null?"–":x}</td>`).join("")}<td><b>${s.avg}</b></td><td>${s.n}</td><td>${s.xp}</td><td>${s.last?new Date(s.last).toLocaleString():""}</td><td class="${s.help?"bad":"ok"}">${s.help?"Needs help":"On track"}</td></tr>`).join("")}
+function esc(t){return String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function csv(){const h="name,roll,class,"+LV.join(",")+",avg,attempts,xp\n",b=S.map(s=>[s.name,s.roll,s.cls,...s.v.map(x=>x??""),s.avg,s.n,s.xp].map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([h+b],{type:"text/csv"}));a.download="frequency-quest-results.csv";a.click()}
+</script></body></html>
