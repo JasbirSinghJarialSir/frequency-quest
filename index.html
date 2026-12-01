@@ -32,6 +32,7 @@ td,th{border:1px solid var(--bd);padding:5px 8px;text-align:center}
 .mu{color:var(--mu);font-size:.88rem}
 #ov{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9;padding:16px}
 #ov .card{max-width:380px;width:100%}input{width:100%;font:inherit;padding:9px;margin:5px 0;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+.bar{height:14px;background:var(--bd);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
 </style></head><body><div id="ov"><div class="card"><h1>📊 Frequency Quest</h1><p class="mu">Enter your details. Your scores are shared with your teacher.</p>
 <input id="nm" placeholder="Full name"><input id="rl" placeholder="Roll number"><input id="cl" placeholder="Class / Section (e.g. BCA 5th Sem)">
 <div id="err" class="bad"></div><div class="row"><button class="pri" onclick="login()">Start playing</button></div></div></div>
@@ -48,11 +49,12 @@ td,th{border:1px solid var(--bd);padding:5px 8px;text-align:center}
 const $=s=>document.querySelector(s),R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,pick=a=>a[R(0,a.length-1)];
 const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 let xp=0,streak=0,best=0,lvl=0;
-function hud(){const r=xp<60?"🥉 Rookie":xp<160?"🥈 Analyst":xp<320?"🥇 Statistician":"🏆 Data Wizard";
+function rank(){return xp<60?"🥉 Rookie":xp<160?"🥈 Analyst":xp<320?"🥇 Statistician":"🏆 Data Wizard"}
+function hud(){sv();const r=rank();
 $("#rk").textContent=r;$("#xp").textContent="⭐ XP: "+xp;$("#st").textContent="🔥 Streak: "+streak+" (best "+best+")"}
 function award(ok,p){if(ok){streak++;best=Math.max(best,streak);xp+=p+Math.min(streak,5)*2}else streak=0;hud()}
 function fb(t,ok){$("#fb").className=ok?"ok":"bad";$("#fb").textContent=t}
-const names=["1. Tally Sorter","2. Quick Quiz","3. Histogram Builder","4. Polygon Plotter"],starts=[L1,L2,L3,L4];
+const names=["1. Tally Sorter","2. Quick Quiz","3. Histogram Builder","4. Polygon Plotter","5. My Result"],starts=[L1,L2,L3,L4,L5];
 $("#tabs").innerHTML=names.map((n,i)=>`<button id="t${i}" onclick="go(${i})">${n}</button>`).join("");
 function go(i){lvl=i;names.forEach((_,k)=>$("#t"+k).className=k==i?"on":"");starts[i]()}
 
@@ -120,14 +122,39 @@ let d4,p4;
 function L4(){d4=gen();p4=Array(7).fill(null);$("#stage").innerHTML=`<div class="card"><b>Mission:</b> Plot the frequency polygon. Tap on the grid above each mid-value. Don't forget the two closing points at frequency 0!${tbl(d4)}<div id="cv"></div><div id="fb"></div><div class="row"><button class="pri" onclick="c4()">Check</button><button onclick="p4=Array(7).fill(null);d4c()">Reset</button><button onclick="L4()">New puzzle</button></div></div>`;d4c()}
 function d4c(){chart(d4,{bars:d4.f,mid:true,pts:p4,click:(dx,y)=>{const j=Math.round((dx-d4.w/2)/d4.w);if(j>=-1&&j<=d4.n){p4[j+1]=y;d4c()}}})}
 function c4(){const exp=[0,...d4.f,0];let ok=0,miss=0;exp.forEach((e,j)=>{if(p4[j]==null)miss++;else if(p4[j]==e)ok++});
-const all=ok==7;report("L4 Polygon",ok,7);award(all,50);
+const all=ok==7;award(all,50);report("L4 Polygon",ok,7);
 if(all)fb("Excellent! Polygon closed on the x-axis at both ends. 🏆",true);
 else fb(`${ok}/7 points correct${miss?`, ${miss} missing`:""}. Hint: each point is (mid-value, frequency); the first and last mid-values (${-d4.w/2} and ${d4.n*d4.w+d4.w/2}) have f = 0.`,false)}
 
+const LVN=["L1 Tally Sorter","L2 Quick Quiz","L3 Histogram","L4 Polygon"];let RS={},LR={ps:[],ov:0},shown=false;
+function sv(){if(!ST)return;try{localStorage.setItem("fq_rs_"+ST.roll,JSON.stringify({RS,xp,best}))}catch(e){}}
+function ldr(){try{const o=JSON.parse(localStorage.getItem("fq_rs_"+ST.roll)||"null");if(o){RS=o.RS||{};xp=o.xp||0;best=o.best||0}else{RS={};xp=0;best=0}}catch(e){}}
+function rec(l,s,m){const p=Math.round(100*s/m);if(!RS[l]||p>=RS[l].p)RS[l]={s,m,p};sv();
+if(!shown&&LVN.every(k=>RS[k])){shown=true;$("#t4").textContent="5. My Result 🎉";setTimeout(()=>{if(confirm("🎉 You finished all 4 levels! View your result now?"))go(4)},1500)}}
+function L5(){const a=LVN.filter(l=>RS[l]);
+if(!a.length){$("#stage").innerHTML='<div class="card">Play at least one level to see your result.<div class="row"><button class="pri" onclick="go(0)">Start Level 1</button></div></div>';return}
+const ps=LVN.map(l=>RS[l]?RS[l].p:0),ov=Math.round(ps.reduce((x,y)=>x+y,0)/4);LR={ps,ov};
+const g=ov>=80?"Excellent work!":ov>=60?"Good job!":ov>=40?"Keep practising!":"Don't give up, try again!";
+const low=LVN.map((l,i)=>[ps[i],l]).sort((x,y)=>x[0]-y[0])[0];
+$("#stage").innerHTML=`<div class="card"><h2 style="margin:0">🏁 ${ST?ST.name:"Player"} – Result</h2><div class="mu">${ST?"Roll "+ST.roll+(ST.cls?" · "+ST.cls:""):""} · ${new Date().toLocaleDateString()}</div>
+<div class="big">${ov}%</div><div style="text-align:center;font-weight:700">${g}</div>
+${LVN.map((l,i)=>`<div style="margin:10px 0 3px">${l.slice(3)}: ${RS[l]?RS[l].s+"/"+RS[l].m+" ("+ps[i]+"%)":"not played yet"}</div><div class="bar"><i style="width:${ps[i]}%"></i></div>`).join("")}
+<div class="row"><span class="pill">${rank()}</span><span class="pill">⭐ ${xp} XP</span><span class="pill">🔥 Best streak ${best}</span></div>
+<p>${ov==100?"Perfect score! You are a true Data Wizard.":"Next goal: improve <b>"+low[1].slice(3)+"</b>."}</p>
+<div class="row"><button class="pri" onclick="shot()">Save result image</button><button onclick="go(0)">Play again</button></div></div>`}
+function shot(){const c=document.createElement("canvas");c.width=800;c.height=560;const x=c.getContext("2d");
+x.fillStyle="#12152a";x.fillRect(0,0,800,560);x.fillStyle="#f4b628";x.font="bold 34px sans-serif";x.fillText("Frequency Quest - Result Card",40,60);
+x.fillStyle="#fff";x.font="24px sans-serif";x.fillText(ST?ST.name+" | Roll "+ST.roll+(ST.cls?" | "+ST.cls:""):"Player",40,105);
+x.fillStyle="#f4b628";x.font="bold 80px sans-serif";x.fillText(LR.ov+"%",40,200);
+LVN.forEach((l,i)=>{const y=250+i*55,p=LR.ps[i];x.fillStyle="#fff";x.font="20px sans-serif";x.fillText(l.slice(3)+": "+(RS[l]?RS[l].s+"/"+RS[l].m:"not played"),40,y);
+x.fillStyle="#343a6b";x.fillRect(300,y-16,440,18);x.fillStyle="#4cd68a";x.fillRect(300,y-16,4.4*p,18)});
+x.fillStyle="#fff";x.font="bold 24px sans-serif";x.fillText("Rank: "+rank().replace(/^\S+\s/,"")+"   |   XP: "+xp+"   |   Best streak: "+best,40,495);
+x.fillStyle="#a3aad0";x.font="18px sans-serif";x.fillText("Prof. Jasbir Singh, HoD Computer Science, LIMIT  |  "+new Date().toLocaleDateString(),40,535);
+const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="my-frequency-quest-result.png";a.click()}
 let ST=null;try{ST=JSON.parse(localStorage.getItem("fq_st")||"null")}catch(e){}
-function report(level,score,max){if(!ST||!(window.CFG&&CFG.endpoint))return;
+function report(level,score,max){rec(level,score,max);if(!ST||!(window.CFG&&CFG.endpoint))return;
 try{fetch(CFG.endpoint,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({ts:new Date().toISOString(),name:ST.name,roll:ST.roll,cls:ST.cls,level,score,max,xp,best})})}catch(e){}}
-function start(){$("#ov").style.display="none";$(".sub").textContent="Player: "+ST.name+" ("+ST.roll+")";hud();go(0)}
+function start(){ldr();$("#ov").style.display="none";$(".sub").textContent="Player: "+ST.name+" ("+ST.roll+")";hud();go(0)}
 function login(){const n=$("#nm").value.trim(),r=$("#rl").value.trim();if(!n||!r){$("#err").textContent="Please enter name and roll number.";return}
 ST={name:n,roll:r,cls:$("#cl").value.trim()};try{localStorage.setItem("fq_st",JSON.stringify(ST))}catch(e){}start()}
 if(ST)start();
